@@ -10,11 +10,27 @@ F
 # zero args is the REPL; piped input lets the contract exercise it without a PTY
 out=$(printf 'x := 4\nx\nexit\n' | "$BIN")
 grep -qx '4' <<<"$out"
-# v4.5 intentionally removes both wrapper subcommands.
-if "$BIN" run "$t/hello.f" >"$t/run.out" 2>&1; then echo 'nift run unexpectedly accepted' >&2; exit 1; fi
-grep -q "unknown command 'run' and path does not exist" "$t/run.out"
+# v4.14 reintroduces `run` as the named-task command; `sh` remains removed.
+# Outside a project `nift run` reports the missing project, and a script path is
+# not implicitly executed as a wrapper.
+if (cd "$t" && "$BIN" run "$t/hello.f" >"$t/run.out" 2>&1); then echo 'nift run unexpectedly accepted' >&2; exit 1; fi
+grep -q 'not a Nift project' "$t/run.out"
+! grep -qx 'direct' "$t/run.out"
 if "$BIN" sh >"$t/sh.out" 2>&1; then echo 'nift sh unexpectedly accepted' >&2; exit 1; fi
 grep -q "unknown command 'sh' and path does not exist" "$t/sh.out"
+# Named project tasks: list, execute simple and complex commands, propagate a
+# failing exit status, and never resolve a script path as a task.
+mkdir -p "$t/taskproj/.nift"
+cat > "$t/taskproj/.nift/config.json" <<'JSON'
+{"tasks":{"hello":"printf 'task-hello\\n'","multi":"printf 'a\\n'; printf 'b\\n'","fail":"exit 7"}}
+JSON
+out=$(cd "$t/taskproj" && "$BIN" run)
+grep -q 'hello' <<<"$out"
+[ "$(cd "$t/taskproj" && "$BIN" run hello)" = 'task-hello' ]
+[ "$(cd "$t/taskproj" && "$BIN" run multi)" = $'a\nb' ]
+if (cd "$t/taskproj" && "$BIN" run fail >/dev/null 2>&1); then echo 'failing task unexpectedly succeeded' >&2; exit 1; fi
+[ "$(cd "$t/taskproj" && "$BIN" run fail >/dev/null 2>&1; echo $?)" = '7' ]
+if (cd "$t/taskproj" && "$BIN" run hello.f >/dev/null 2>&1); then echo 'nift run accepted a script path' >&2; exit 1; fi
 # A known command wins over a same-named cwd file; explicit spelling selects the file.
 mkdir -p "$t/precedence"; printf 'print("file-build")\n' > "$t/precedence/build"
 if (cd "$t/precedence" && "$BIN" build >/dev/null 2>&1); then :; fi
