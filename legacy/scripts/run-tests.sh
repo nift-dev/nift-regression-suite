@@ -493,8 +493,8 @@ TESTS=$((TESTS+1)); cli del custom/moved-text || fail 'CLI del alias failed'
 TESTS=$((TESTS+1))
 (cd "$CLI" && "$NIFT_BIN" track multi-u-one >/dev/null 2>&1 && "$NIFT_BIN" track multi-u-two >/dev/null 2>&1)
 (cd "$CLI" && "$NIFT_BIN" untrack multi-u-one multi-u-two >/dev/null 2>&1) || fail 'untrack multiple names failed'
-grep -Fq '"name": "multi-u-one"' "$CLI/.nift/tracked.json" && fail 'untrack multiple left first name tracked'
-grep -Fq '"name": "multi-u-two"' "$CLI/.nift/tracked.json" && fail 'untrack multiple left second name tracked'
+grep -Eq '"name"[[:space:]]*:[[:space:]]*"multi-u-one"' "$CLI/.nift/tracked.json" && fail 'untrack multiple left first name tracked'
+grep -Eq '"name"[[:space:]]*:[[:space:]]*"multi-u-two"' "$CLI/.nift/tracked.json" && fail 'untrack multiple left second name tracked'
 [[ -f "$CLI/content/multi-u-one.html" && -f "$CLI/content/multi-u-two.html" ]] || fail 'untrack multiple removed content files'
 
 # Running a project command from a nested subdirectory should locate the project root.
@@ -514,11 +514,11 @@ printf 'WATCH-AUTO\n' >"$WA/content/articles/first.md"
 if ! (cd "$WA" && "$NIFT_BIN" build >"$TMP_ROOT/watch-auto.log" 2>&1); then
   fail 'first build after watch fails because .nift/.watch/<dir>/tracked.json has not been initialized'
 else
-  grep -Fq '"name": "articles/first"' "$WA/.nift/tracked.json" || fail 'watch did not auto-track new matching file'
+  grep -Eq '"name"[[:space:]]*:[[:space:]]*"articles/first"' "$WA/.nift/tracked.json" || fail 'watch did not auto-track new matching file'
   [[ -f "$WA/public/articles/first.html" ]] || fail 'watch auto-tracked file did not build expected output'
   rm -f "$WA/content/articles/first.md"
   if (cd "$WA" && "$NIFT_BIN" build >/dev/null 2>&1); then
-    grep -Fq '"name": "articles/first"' "$WA/.nift/tracked.json" && fail 'watch kept tracking a removed auto-tracked content file'
+    grep -Eq '"name"[[:space:]]*:[[:space:]]*"articles/first"' "$WA/.nift/tracked.json" && fail 'watch kept tracking a removed auto-tracked content file'
     [[ ! -e "$WA/public/articles/first.html" ]] || fail 'watch did not remove output for removed auto-tracked content file'
   else
     fail 'watch removal reconciliation build failed after successful auto-track'
@@ -583,8 +583,8 @@ printf 'ONE\n' >"$RMCLI/content/rm-one.html"
 printf 'TWO\n' >"$RMCLI/content/rm-two.html"
 (cd "$RMCLI" && "$NIFT_BIN" build rm-one rm-two >/dev/null 2>&1)
 (cd "$RMCLI" && "$NIFT_BIN" rm rm-one rm-two >"$TMP_ROOT/rm-multiple.log" 2>&1)
-if grep -Fq '"name": "rm-one"' "$RMCLI/.nift/tracked.json" ||
-   grep -Fq '"name": "rm-two"' "$RMCLI/.nift/tracked.json" ||
+if grep -Eq '"name"[[:space:]]*:[[:space:]]*"rm-one"' "$RMCLI/.nift/tracked.json" ||
+   grep -Eq '"name"[[:space:]]*:[[:space:]]*"rm-two"' "$RMCLI/.nift/tracked.json" ||
    [[ -e "$RMCLI/content/rm-one.html" || -e "$RMCLI/content/rm-two.html" ]]; then
   fail 'rm with multiple names does not remove every supplied name (argv indexing bug candidate)'
 fi
