@@ -1315,8 +1315,8 @@ make_unchanged_dirdep_case(){
 make_unchanged_dirdep_case hash 'hash-mode directory @dep'
 make_unchanged_dirdep_case hybrid 'hybrid-mode directory @dep'
 
-# Hash mode should ignore a pure mtime touch when dependency contents are unchanged;
-# hybrid mode should still detect the mtime change.
+# Hash and v4.23 metadata-filtered hybrid ignore a pure mtime touch when
+# dependency contents are unchanged; content changes still rebuild.
 make_touch_only_dep_case(){
   local mode="$1"
   local should_rebuild="$2"
@@ -1342,7 +1342,7 @@ make_touch_only_dep_case(){
   fi
 }
 make_touch_only_dep_case hash no 'hash-mode @dep'
-make_touch_only_dep_case hybrid yes 'hybrid-mode @dep'
+make_touch_only_dep_case hybrid no 'hybrid-mode @dep'
 
 # Apply the same mode semantics to sidecar *.deps.json dependencies.
 make_touch_only_userdep_case(){
@@ -1371,7 +1371,7 @@ make_touch_only_userdep_case(){
   fi
 }
 make_touch_only_userdep_case hash no 'hash-mode user-defined dependency'
-make_touch_only_userdep_case hybrid yes 'hybrid-mode user-defined dependency'
+make_touch_only_userdep_case hybrid no 'hybrid-mode user-defined dependency'
 
 # User-defined directory dependencies should also remain quiet while unchanged.
 make_unchanged_userdirdep_case(){
@@ -1476,8 +1476,8 @@ fi
 
 
 
-# Pure hash mode should likewise ignore mtime-only changes to the tracked page's
-# own content/template files; hybrid mode intentionally reacts to either signal.
+# Pure hash and v4.23 metadata-filtered hybrid ignore mtime-only changes to the
+# tracked page's own content/template files when bytes are unchanged.
 make_touch_core_file_case(){
   local mode="$1"
   local target="$2"
@@ -1503,9 +1503,9 @@ make_touch_core_file_case(){
   fi
 }
 make_touch_core_file_case hash content no 'hash-mode tracked content'
-make_touch_core_file_case hybrid content yes 'hybrid-mode tracked content'
+make_touch_core_file_case hybrid content no 'hybrid-mode tracked content'
 make_touch_core_file_case hash template no 'hash-mode template'
-make_touch_core_file_case hybrid template yes 'hybrid-mode template'
+make_touch_core_file_case hybrid template no 'hybrid-mode template'
 
 
 # @json(path, name) and chained JSON data access.
